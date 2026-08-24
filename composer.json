@@ -1,9 +1,9 @@
 {
     "$schema": "https://getcomposer.org/schema.json",
-    "name": "laravel/laravel",
+    "name": "caiquerechi/budgetcore",
     "type": "project",
-    "description": "The skeleton application for the Laravel framework.",
-    "keywords": ["laravel", "framework"],
+    "description": "Laravel financial management application focused on auditable cash flow and user-owned data.",
+    "keywords": ["laravel", "finance", "cash-flow", "payments"],
     "license": "MIT",
     "require": {
         "php": "^8.2",
