@@ -42,5 +42,15 @@
             📅 Contas a pagar
         </a>
 
+        <a href="{{ route('categories.index') }}"
+           class="{{ request()->routeIs('categories.*') ? 'app-nav-link-active' : 'app-nav-link' }}">
+            Categorias
+        </a>
+
+        <a href="{{ route('receivables.index') }}"
+           class="{{ request()->routeIs('receivables.*') ? 'app-nav-link-active' : 'app-nav-link' }}">
+            Contas a receber
+        </a>
+
     </nav>
 </aside>

@@ -28,4 +28,9 @@ class Client extends Model
     {
         return $this->belongsTo(User::class);
     }
+
+    public function receivables()
+    {
+        return $this->hasMany(Receivable::class);
+    }
 }

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\PayableStatus;
 use App\Http\Requests\StorePayableRequest;
 use App\Http\Requests\UpdatePayableRequest;
+use App\Models\CashMovement;
 use App\Models\Payable;
 use Illuminate\Http\Request;
 
@@ -102,6 +103,8 @@ class PayableController extends Controller
                 : null,
         ]);
 
+        $this->syncExpenseMovement($payable);
+
         return redirect()
             ->route('payables.index')
             ->with('success', 'Conta a pagar atualizada com sucesso.');
@@ -110,6 +113,7 @@ class PayableController extends Controller
     public function destroy(Payable $payable)
     {
         $this->authorizeOwner($payable);
+        $this->referenceMovement($payable)->delete();
 
         $payable->delete();
 
@@ -121,5 +125,40 @@ class PayableController extends Controller
     private function authorizeOwner(Payable $payable): void
     {
         abort_if($payable->user_id !== auth()->id(), 403);
+    }
+
+    private function syncExpenseMovement(Payable $payable): void
+    {
+        $movement = $this->referenceMovement($payable);
+
+        if (! $payable->isPaid() || $payable->cash_account_id === null) {
+            $movement->delete();
+
+            return;
+        }
+
+        $movement->updateOrCreate(
+            [
+                'user_id' => $payable->user_id,
+                'reference_type' => Payable::class,
+                'reference_id' => $payable->id,
+            ],
+            [
+                'cash_account_id' => $payable->cash_account_id,
+                'type' => CashMovement::TYPE_EXPENSE,
+                'amount' => $payable->amount,
+                'description' => $payable->description,
+                'movement_date' => $payable->paid_at?->toDateString() ?? now()->toDateString(),
+                'notes' => $payable->notes,
+            ],
+        );
+    }
+
+    private function referenceMovement(Payable $payable)
+    {
+        return CashMovement::query()
+            ->where('user_id', $payable->user_id)
+            ->where('reference_type', Payable::class)
+            ->where('reference_id', $payable->id);
     }
 }

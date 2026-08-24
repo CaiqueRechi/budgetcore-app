@@ -26,6 +26,19 @@
     </div>
 
     <div>
+        <label class="block text-sm font-medium text-gray-700">Categoria</label>
+        <select name="category_id" class="mt-1 w-full rounded-lg border-gray-300">
+            <option value="">Sem categoria</option>
+            @foreach($categories as $category)
+                <option value="{{ $category->id }}"
+                    @selected(old('category_id', $cashMovement->category_id ?? '') == $category->id)>
+                    {{ $category->type === 'income' ? 'Entrada' : 'Saida' }} - {{ $category->name }}
+                </option>
+            @endforeach
+        </select>
+    </div>
+
+    <div>
         <label class="block text-sm font-medium text-gray-700">Valor</label>
         <input type="number" step="0.01" name="amount"
                value="{{ old('amount', $cashMovement->amount ?? '') }}"
@@ -41,14 +54,14 @@
 </div>
 
 <div class="mt-6">
-    <label class="block text-sm font-medium text-gray-700">Descrição</label>
+    <label class="block text-sm font-medium text-gray-700">Descricao</label>
     <input type="text" name="description"
            value="{{ old('description', $cashMovement->description ?? '') }}"
            class="mt-1 w-full rounded-lg border-gray-300">
 </div>
 
 <div class="mt-6">
-    <label class="block text-sm font-medium text-gray-700">Observações</label>
+    <label class="block text-sm font-medium text-gray-700">Observacoes</label>
     <textarea name="notes" rows="4"
               class="mt-1 w-full rounded-lg border-gray-300">{{ old('notes', $cashMovement->notes ?? '') }}</textarea>
 </div>

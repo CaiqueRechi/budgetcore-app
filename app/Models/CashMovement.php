@@ -12,6 +12,7 @@ class CashMovement extends Model
     protected $fillable = [
         'user_id',
         'cash_account_id',
+        'category_id',
         'type',
         'amount',
         'description',
@@ -51,5 +52,10 @@ class CashMovement extends Model
     public function cashAccount()
     {
         return $this->belongsTo(CashAccount::class);
+    }
+
+    public function category()
+    {
+        return $this->belongsTo(Category::class);
     }
 }

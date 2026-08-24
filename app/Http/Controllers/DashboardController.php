@@ -2,9 +2,13 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Account;
+use App\Enums\PayableStatus;
+use App\Enums\ReceivableStatus;
+use App\Models\CashAccount;
+use App\Models\CashMovement;
 use App\Models\Client;
 use App\Models\Payable;
+use App\Models\Receivable;
 use App\Models\Supplier;
 use Illuminate\Http\Request;
 
@@ -14,35 +18,57 @@ class DashboardController extends Controller
     {
         $user = $request->user();
 
-        $accounts = Account::query()
+        $cashAccounts = CashAccount::query()
             ->where('user_id', $user->id)
             ->get();
 
         $pendingPayables = Payable::query()
             ->where('user_id', $user->id)
-            ->where('status', 'pending');
+            ->where('status', PayableStatus::Pending->value);
+
+        $pendingReceivables = Receivable::query()
+            ->where('user_id', $user->id)
+            ->where('status', ReceivableStatus::Pending->value);
+
+        $monthlyMovements = CashMovement::query()
+            ->where('user_id', $user->id)
+            ->whereMonth('movement_date', now()->month)
+            ->whereYear('movement_date', now()->year);
 
         $upcomingPayables = (clone $pendingPayables)
+            ->with('supplier')
             ->orderBy('due_date')
             ->limit(5)
             ->get();
 
-        $monthlyPayablesTotal = Payable::query()
-            ->where('user_id', $user->id)
-            ->whereMonth('due_date', now()->month)
-            ->whereYear('due_date', now()->year)
-            ->sum('amount');
+        $upcomingReceivables = (clone $pendingReceivables)
+            ->with('client')
+            ->orderBy('due_date')
+            ->limit(5)
+            ->get();
+
+        $pendingReceivablesTotal = (clone $pendingReceivables)->sum('amount');
+        $pendingPayablesTotal = (clone $pendingPayables)->sum('amount');
 
         return view('dashboard', [
-            'totalBalance' => $accounts->sum('balance'),
-            'monthlyIncome' => 0,
-            'monthlyExpenses' => $monthlyPayablesTotal,
+            'totalBalance' => $cashAccounts->sum('balance'),
+            'monthlyIncome' => (clone $monthlyMovements)
+                ->where('type', CashMovement::TYPE_INCOME)
+                ->sum('amount'),
+            'monthlyExpenses' => (clone $monthlyMovements)
+                ->where('type', CashMovement::TYPE_EXPENSE)
+                ->sum('amount'),
             'pendingPayablesCount' => (clone $pendingPayables)->count(),
+            'pendingReceivablesCount' => (clone $pendingReceivables)->count(),
+            'pendingReceivablesTotal' => $pendingReceivablesTotal,
+            'pendingPayablesTotal' => $pendingPayablesTotal,
+            'projectedBalance' => $cashAccounts->sum('balance') + $pendingReceivablesTotal - $pendingPayablesTotal,
             'clientsCount' => Client::query()->where('user_id', $user->id)->count(),
             'suppliersCount' => Supplier::query()->where('user_id', $user->id)->count(),
-            'accountsCount' => Account::query()->where('user_id', $user->id)->count(),
-            'cashFlowsCount' => 0,
+            'accountsCount' => $cashAccounts->count(),
+            'cashFlowsCount' => CashMovement::query()->where('user_id', $user->id)->count(),
             'upcomingPayables' => $upcomingPayables,
+            'upcomingReceivables' => $upcomingReceivables,
         ]);
     }
 }

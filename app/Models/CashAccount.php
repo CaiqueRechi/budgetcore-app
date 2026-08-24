@@ -44,6 +44,16 @@ class CashAccount extends Model
         return $this->hasMany(CashMovement::class);
     }
 
+    public function payables()
+    {
+        return $this->hasMany(Payable::class);
+    }
+
+    public function receivables()
+    {
+        return $this->hasMany(Receivable::class);
+    }
+
     public function getBalanceAttribute(): float
     {
         $entries = $this->movements()
